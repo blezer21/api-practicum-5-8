@@ -85,6 +85,31 @@ test('№7 GraphQL: запросы, вложенные поля и мутаци�
   assert.equal((await gql('mutation($id: ID!) { deleteBook(id: $id) }', { id })).data.deleteBook, true);
 });
 
+test('№7 GraphQL: создание, частичное обновление и удаление автора', async () => {
+  const gql = (query, variables) => req('POST', '/graphql', { query, variables }).then(r => r.body);
+  const created = await gql('mutation { addAuthor(name: "Псевдоним", country: "Россия") { id } }');
+  const id = created.data.addAuthor.id;
+  const added = await gql('mutation($id: ID!) { addBook(input: { name: "Книга", genre: "Роман", authorId: $id }) { id } }', { id });
+  const bookId = added.data.addBook.id;
+  const update = (input, authorId = id) => gql(
+    'mutation($id: ID!, $input: AuthorUpdateInput!) { updateAuthor(id: $id, input: $input) { id name country bookCount } }',
+    { id: authorId, input },
+  );
+  const renamed = await update({ name: 'Новое имя' });
+  assert.deepEqual(renamed.data.updateAuthor, { id, name: 'Новое имя', country: 'Россия', bookCount: 1 });
+  const linked = await gql('query($id: ID!) { book(id: $id) { author { id name } } }', { id: bookId });
+  assert.deepEqual(linked.data.book.author, { id, name: 'Новое имя' });
+  assert.ok((await update({ name: '  ' })).errors);
+  assert.ok((await update({})).errors);
+  assert.ok((await update({ country: 'Россия' }, 'missing')).errors);
+  assert.equal((await update({ country: null })).data.updateAuthor.country, '');
+  const remove = () => gql('mutation($id: ID!) { deleteAuthor(id: $id) }', { id });
+  assert.match((await remove()).errors[0].message, /есть книги/);
+  assert.equal((await gql('mutation($id: ID!) { deleteBook(id: $id) }', { id: bookId })).data.deleteBook, true);
+  assert.equal((await remove()).data.deleteAuthor, true);
+  assert.equal((await remove()).data.deleteAuthor, false);
+});
+
 test('№8 gRPC: CRUD напрямую через gRPC-клиент и через HTTP-шлюз', async () => {
   const client = createGrpcClient(`127.0.0.1:${app.grpcPort}`);
   try {

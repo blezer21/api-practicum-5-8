@@ -39,14 +39,31 @@ query AllBooks {
   }
 }
 
-# Пример мутации:
-# mutation {
-#   addBook(input: { name: "Война и мир", genre: "Роман", authorName: "Толстой Лев Николаевич" }) {
-#     id
-#     name
-#     author { id name }
-#   }
-# }
+# Выберите операцию рядом с кнопкой запуска. Для операций с ID
+# подставьте в Variables идентификатор из ответа предыдущей мутации.
+mutation AddAuthor {
+  addAuthor(name: "Новый автор", country: "Россия") { id name country }
+}
+
+mutation UpdateAuthor($authorId: ID!) {
+  updateAuthor(id: $authorId, input: { name: "Обновлённое имя" }) { id name country }
+}
+
+mutation AddBook($authorId: ID!) {
+  addBook(input: { name: "Новая книга", genre: "Роман", authorId: $authorId }) { id name author { name } }
+}
+
+mutation UpdateBook($bookId: ID!) {
+  updateBook(id: $bookId, input: { available: false }) { id name available }
+}
+
+mutation DeleteBook($bookId: ID!) {
+  deleteBook(id: $bookId)
+}
+
+mutation DeleteAuthor($authorId: ID!) {
+  deleteAuthor(id: $authorId)
+}
 `;
     ReactDOM.createRoot(document.getElementById('graphiql')).render(
       React.createElement(GraphiQL, { fetcher, defaultQuery, defaultEditorToolsVisibility: true, forcedTheme: "light" }),

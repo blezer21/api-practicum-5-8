@@ -431,7 +431,12 @@ const library = {
         .map(g => `<button class="chip ${g === this.genre ? 'active' : ''}" data-genre="${esc(g)}">${esc(g || 'Все жанры')}</button>`)
         .join('');
       $('#author-list').innerHTML = data.authors
-        .map(a => `<li><button data-author="${a.id}">${esc(a.name)}</button><span class="count">${a.bookCount} ${plural(a.bookCount, 'книга', 'книги', 'книг')}</span></li>`)
+        .map(a => `<li>
+          <div class="author-summary"><button class="link" data-author="${esc(a.id)}">${esc(a.name)}</button>
+            <span class="count">${a.bookCount} ${plural(a.bookCount, 'книга', 'книги', 'книг')}</span></div>
+          <div><button class="link" data-edit="${esc(a.id)}">Изменить</button>
+            <button class="link danger" data-del="${esc(a.id)}">Удалить</button></div>
+        </li>`)
         .join('') || '<li class="muted">Авторов нет</li>';
     } catch (e) {
       toast(e.message, true);
@@ -545,6 +550,41 @@ const library = {
       toast(e.message, true);
     }
   },
+  authorForm(author) {
+    openForm({
+      title: author ? 'Редактирование автора' : 'Новый автор',
+      fields: [
+        { name: 'name', label: 'ФИО автора', required: true, full: true },
+        { name: 'country', label: 'Страна', full: true },
+      ],
+      values: author,
+      submit: async values => {
+        if (author) {
+          const input = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== (author[key] ?? '')));
+          if (!Object.keys(input).length) return;
+          await this.gql(`mutation UpdateAuthor($id: ID!, $input: AuthorUpdateInput!) {
+  updateAuthor(id: $id, input: $input) { id name country }
+}`, { id: author.id, input });
+        } else {
+          await this.gql(`mutation AddAuthor($name: String!, $country: String) {
+  addAuthor(name: $name, country: $country) { id name country }
+}`, values);
+        }
+        toast(author ? 'Автор обновлён' : 'Автор добавлен');
+        this.refresh();
+      },
+    });
+  },
+  async removeAuthor(author) {
+    if (!confirm(`Удалить автора «${author.name}»?`)) return;
+    try {
+      const { deleteAuthor } = await this.gql('mutation DeleteAuthor($id: ID!) { deleteAuthor(id: $id) }', { id: author.id });
+      toast(deleteAuthor ? 'Автор удалён' : 'Автор уже удалён');
+      this.refresh();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  },
   async showAuthor(id) {
     try {
       const { author } = await this.gql(
@@ -584,7 +624,14 @@ const library = {
       document.querySelectorAll('#book-genres .chip').forEach(c => c.classList.toggle('active', c === e.target));
       this.load();
     };
-    $('#author-list').onclick = e => e.target.dataset.author && this.showAuthor(e.target.dataset.author);
+    $('#author-add').onclick = () => this.authorForm();
+    $('#author-list').onclick = e => {
+      const { author, edit, del } = e.target.dataset;
+      if (author) return this.showAuthor(author);
+      const row = this.authors?.find(a => a.id === (edit || del));
+      if (row && edit) this.authorForm(row);
+      if (row && del) this.removeAuthor(row);
+    };
     $('#book-list').onclick = e => {
       if (e.target.dataset.edit) this.edit(e.target.dataset.edit);
       if (e.target.dataset.del) this.remove(e.target.dataset.del);

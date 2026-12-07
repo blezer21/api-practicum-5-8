@@ -184,8 +184,11 @@ a.doc-link:hover { border-color: var(--accent); transform: translateY(-1px); }
 .badge.no { background: var(--danger-soft); color: var(--danger); }
 .authors { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .authors li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
-.authors button { all: unset; cursor: pointer; }
-.authors button:hover { color: var(--accent-text); }
+.author-heading, .author-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.author-heading { margin-bottom: 12px; flex-wrap: wrap; }
+.author-heading h3 { margin: 0; }
+.authors li { flex-direction: column; gap: 2px; }
+.author-summary button { font: inherit; text-align: left; overflow-wrap: anywhere; }
 .authors .count { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 13.5px; }
 .checks label { display: flex; gap: 6px; align-items: center; }

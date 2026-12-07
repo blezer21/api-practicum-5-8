@@ -64,10 +64,16 @@ input BookUpdateInput {
   authorName: String
 }
 
+input AuthorUpdateInput {
+  name: String
+  country: String
+}
+
 type Mutation {
   addBook(input: BookInput!): Book!
   updateBook(id: ID!, input: BookUpdateInput!): Book!
   deleteBook(id: ID!): Boolean!
   addAuthor(name: String!, country: String): Author!
+  updateAuthor(id: ID!, input: AuthorUpdateInput!): Author!
   deleteAuthor(id: ID!): Boolean!
 }

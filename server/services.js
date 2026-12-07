@@ -246,6 +246,15 @@ function libraryService(authors, books) {
       const country = str(input, 'country', { max: 60, label: 'Страна' }) || '';
       return authors.insert({ id: randomUUID(), name, country, createdAt: now() });
     },
+    async updateAuthor(id, input) {
+      const changes = {};
+      if ('name' in input) changes.name = str(input, 'name', { required: true, max: 120, label: 'ФИО автора' });
+      if ('country' in input) changes.country = str(input, 'country', { max: 60, label: 'Страна' }) || '';
+      if (!Object.keys(changes).length) throw new AppError('Укажите ФИО или страну автора');
+      const author = await authors.update(id, changes);
+      if (!author) throw notFound('Автор не найден');
+      return author;
+    },
     async addBook(input) {
       const data = parseBook(input, false);
       const authorId = await resolveAuthorId(input);

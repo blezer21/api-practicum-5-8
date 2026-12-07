@@ -26,6 +26,7 @@ function createSchema(library) {
       updateBook: (_, { id, input }) => library.updateBook(id, input),
       deleteBook: (_, { id }) => library.deleteBook(id),
       addAuthor: (_, args) => library.addAuthor(args),
+      updateAuthor: (_, { id, input }) => library.updateAuthor(id, input),
       deleteAuthor: (_, { id }) => library.deleteAuthor(id),
     },
     Book: {
